@@ -119,7 +119,8 @@
         <h2 class="font-bold">Green speed comparison</h2>
         <p class="text-xs text-slate-500">How this putt plays across Stimp 8–14</p>
       </div>
-      <div class="overflow-x-auto">
+      <div id="comparisonCards" class="grid gap-3 p-4 md:hidden"></div>
+      <div class="hidden overflow-x-auto md:block">
         <table class="w-full text-left text-sm">
           <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
             <th class="px-4 py-3">Stimp</th><th class="px-4 py-3">Adj / inch</th><th class="px-4 py-3">Adjustment</th><th class="px-4 py-3">Plays as</th><th class="px-4 py-3">Speed</th>
@@ -190,9 +191,12 @@
         $("svgSpeed").setAttribute("fill", result.tooSteep ? "#dc2626" : "#0f172a");
         $("svgDistance").textContent = `Actual: ${state.distance} ft`;
 
-        $("comparison").innerHTML = Array.from({ length: 7 }, (_, index) => {
+        const comparisonRows = Array.from({ length: 7 }, (_, index) => {
           const stimp = index + 8, row = calc(state.distance, state.elevation, stimp, state.divisor);
           const active = Math.abs(state.stimp - stimp) < 0.01;
+          return { stimp, row, active };
+        });
+        $("comparison").innerHTML = comparisonRows.map(({ stimp, row, active }) => {
           return `<tr class="${active ? "bg-turf-50 font-semibold" : ""}">
             <td class="px-4 py-3">${stimp.toFixed(1)}${active ? " ●" : ""}</td>
             <td class="px-4 py-3">±${row.adjPerInch.toFixed(2)} ft</td>
@@ -201,6 +205,17 @@
             <td class="px-4 py-3">${row.mph.toFixed(2)} mph</td>
           </tr>`;
         }).join("");
+        $("comparisonCards").innerHTML = comparisonRows.map(({ stimp, row, active }) => `
+          <article class="rounded-xl border ${active ? "border-emerald-300 bg-turf-50" : "border-slate-200"} p-3">
+            <h3 class="mb-2 font-bold">Stimp ${stimp.toFixed(1)}${active ? " · Current" : ""}</h3>
+            <dl class="grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+              <div><dt class="text-slate-500">Adj / inch</dt><dd class="font-medium">±${row.adjPerInch.toFixed(2)} ft</dd></div>
+              <div><dt class="text-slate-500">Adjustment</dt><dd class="font-medium">${row.adjustment > 0 ? "+" : ""}${row.adjustment.toFixed(1)} ft</dd></div>
+              <div><dt class="text-slate-500">Plays as</dt><dd class="font-medium">${row.tooSteep ? "Exceeds friction" : `${row.playsAs.toFixed(1)} ft`}</dd></div>
+              <div><dt class="text-slate-500">Speed</dt><dd class="font-medium">${row.mph.toFixed(2)} mph</dd></div>
+            </dl>
+          </article>
+        `).join("");
       };
       const setValue = (key, value) => {
         const bounds = { distance: [1, 60], elevation: [-18, 18], stimp: [7, 14] }[key];
