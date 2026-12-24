@@ -90,6 +90,7 @@
           <text id="svgSpeed" x="300" y="90" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="700"></text>
           <text id="svgDistance" x="300" y="258" text-anchor="middle" fill="#334155" font-size="12"></text>
         </svg>
+        <p class="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600"><strong class="text-slate-900">Formula modes:</strong> Mental Math uses 10 as a quick rule of thumb. Physics uses 9.5 to better reflect Stimpmeter release energy, making elevation adjustments slightly larger for the same inputs.</p>
         <section class="mt-4 grid gap-4 md:grid-cols-3" aria-label="Calculated putting metrics">
           <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">“Plays as” distance</p>
@@ -128,7 +129,6 @@
 
     <details class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <summary class="cursor-pointer font-bold">How the math works</summary>
-      <p class="mt-4 text-sm leading-relaxed text-slate-600"><strong class="text-slate-900">Formula modes:</strong> Mental Math uses 10 as a quick rule of thumb. Physics uses 9.5 to better reflect Stimpmeter release energy, making elevation adjustments slightly larger for the same inputs.</p>
       <div class="mt-4 grid gap-5 text-sm leading-relaxed text-slate-600 md:grid-cols-2">
         <div><h3 class="font-bold text-slate-900">“Plays as” elevation distance</h3><p class="mt-2">D_play = D + (Elevation_in × Stimp) / K. K = 10 is the mental-math approximation; K = 9.5 more closely matches the Stimpmeter release energy.</p></div>
         <div><h3 class="font-bold text-slate-900">Initial ball speed</h3><p class="mt-2">v_mph = 4.091 × √(D_play / Stimp); v_fps = 6 × √(D_play / Stimp). When D_play ≤ 0, the downhill grade exceeds rolling friction.</p></div>
