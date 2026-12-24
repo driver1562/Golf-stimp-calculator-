@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14532d">
+  <title>Putting Distance &amp; Ball Speed Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    if (window.tailwind) {
+      window.tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+            colors: { turf: { 50: "#f0fdf4", 100: "#dcfce7", 600: "#15803d", 700: "#166534", 900: "#0d3b20" } }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    input[type=range] { accent-color: #15803d; }
+    input[type=number] { -moz-appearance: textfield; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <header class="bg-gradient-to-br from-slate-900 via-turf-900 to-slate-900 text-white shadow">
+    <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div>
+        <h1 class="text-xl font-extrabold tracking-tight sm:text-2xl">Putting Distance &amp; Ball Speed</h1>
+        <p class="mt-1 text-sm text-emerald-200">Elevation-adjusted pace &amp; Stimpmeter launch velocity</p>
+      </div>
+      <div class="flex rounded-xl border border-white/10 bg-slate-950/50 p-1" role="group" aria-label="Formula mode">
+        <button id="mentalMode" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white" type="button" aria-pressed="true">Mental Math (÷ 10)</button>
+        <button id="physicsMode" class="rounded-lg px-3 py-2 text-xs font-semibold text-slate-300" type="button" aria-pressed="false">Physics (÷ 9.5)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+    <div id="warning" class="hidden rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="status">
+      <strong>Exceeds friction — tap/gravity putt.</strong>
+      The downhill slope exceeds the green's rolling friction. A ball released toward the hole will accelerate past it.
+    </div>
+
+    <section class="grid gap-4 md:grid-cols-3" aria-label="Calculated putting metrics">
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">“Plays as” distance</p>
+        <p class="mt-3"><strong id="playsAs" class="text-4xl font-extrabold tabular-nums">10.2</strong> <span class="text-slate-400">ft</span></p>
+        <p id="playsAsNote" class="mt-2 text-xs text-slate-500">Hit with the pace of a flat putt</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Elevation adjustment <span id="divisor" class="ml-1 rounded bg-slate-100 px-2 py-1">÷ 10</span></p>
+        <p class="mt-3"><strong id="adjustment" class="text-4xl font-extrabold tabular-nums text-amber-600">-4.8</strong> <span class="text-slate-400">ft</span></p>
+        <p id="adjustmentNote" class="mt-2 text-xs text-slate-500"></p>
+      </article>
+      <article class="rounded-2xl bg-slate-900 p-5 text-white shadow-md">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Initial ball speed · Stimp <span id="stimpBadge">12.0</span></p>
+        <p class="mt-3"><strong id="mph" class="text-4xl font-extrabold tabular-nums">3.77</strong> <span class="text-emerald-400">mph</span></p>
+        <p class="mt-2 text-xs text-slate-300">Velocity: <strong id="fps" class="text-white">5.53 ft/s</strong> <span class="float-right text-slate-400">To die at cup</span></p>
+      </article>
+    </section>
+
+    <section class="grid gap-6 lg:grid-cols-5">
+      <div class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <h2 class="font-bold">Putt parameters</h2>
+          <button id="reset" class="text-xs font-semibold text-turf-700 hover:underline" type="button">Reset defaults</button>
+        </div>
+        <label class="block text-sm font-semibold">Putt distance
+          <span class="float-right"><input id="distance" class="w-16 rounded border border-slate-300 px-2 py-1 text-right" type="number" min="1" max="60" step="1" value="15"> ft</span>
+          <input id="distanceRange" class="mt-3 block w-full" type="range" min="1" max="60" step="1" value="15" aria-label="Putt distance slider">
+        </label>
+        <label class="block text-sm font-semibold">Elevation change
+          <span class="float-right"><input id="elevation" class="w-16 rounded border border-slate-300 px-2 py-1 text-right" type="number" min="-18" max="18" step="0.5" value="-4"> in</span>
+          <input id="elevationRange" class="mt-3 block w-full" type="range" min="-18" max="18" step="0.5" value="-4" aria-label="Elevation change slider">
+          <span class="mt-1 flex justify-between text-xs text-slate-400"><span>Downhill</span><button id="flat" type="button" class="text-slate-600 hover:underline">Flat (0)</button><span>Uphill</span></span>
+        </label>
+        <label class="block text-sm font-semibold">Green speed (Stimp)
+          <span class="float-right"><input id="stimp" class="w-16 rounded border border-slate-300 px-2 py-1 text-right" type="number" min="7" max="14" step="0.5" value="12"> stimp</span>
+          <input id="stimpRange" class="mt-3 block w-full" type="range" min="7" max="14" step="0.5" value="12" aria-label="Green speed slider">
+        </label>
+        <div class="flex justify-between">
+          <button id="downhill" class="rounded-lg border px-3 py-1.5 text-sm hover:bg-amber-50" type="button" aria-label="Decrease elevation">− 0.5 in</button>
+          <button id="uphill" class="rounded-lg border px-3 py-1.5 text-sm hover:bg-emerald-50" type="button" aria-label="Increase elevation">+ 0.5 in</button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:col-span-4">
+        <div class="flex items-center justify-between">
+          <div><h2 class="font-bold">Slope profile</h2><p class="text-xs text-slate-500">Side profile, exaggerated for visibility</p></div>
+          <span id="grade" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold tabular-nums"></span>
+        </div>
+        <svg class="mt-4 w-full rounded-xl border border-slate-200 bg-gradient-to-b from-sky-50 to-slate-50" viewBox="0 0 600 280" role="img" aria-label="Side profile of putting green slope">
+          <line x1="60" y1="150" x2="540" y2="150" stroke="#cbd5e1" stroke-dasharray="5 5"/>
+          <text x="64" y="143" fill="#94a3b8" font-size="11">Level</text>
+          <path id="ground" fill="#14532d"/>
+          <line id="surface" stroke="#22c55e" stroke-width="6" stroke-linecap="round"/>
+          <path id="trajectory" fill="none" stroke="#15803d" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <circle id="ball" r="9" fill="white" stroke="#334155" stroke-width="2"/>
+          <g id="cup"><ellipse rx="11" ry="4" fill="#0f172a"/><line y1="0" y2="-70" stroke="#334155" stroke-width="3"/><path d="M1 -68h30l-8 9H1z" fill="#ef4444"/></g>
+          <text id="svgSpeed" x="300" y="90" text-anchor="middle" fill="#0f172a" font-size="13" font-weight="700"></text>
+          <text id="svgDistance" x="300" y="258" text-anchor="middle" fill="#334155" font-size="12"></text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div class="border-b border-slate-100 px-5 py-4">
+        <h2 class="font-bold">Green speed comparison</h2>
+        <p class="text-xs text-slate-500">How this putt plays across Stimp 8–14</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr>
+            <th class="px-4 py-3">Stimp</th><th class="px-4 py-3">Adj / inch</th><th class="px-4 py-3">Adjustment</th><th class="px-4 py-3">Plays as</th><th class="px-4 py-3">Speed</th>
+          </tr></thead>
+          <tbody id="comparison" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <details class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <summary class="cursor-pointer font-bold">How the math works</summary>
+      <div class="mt-4 grid gap-5 text-sm leading-relaxed text-slate-600 md:grid-cols-2">
+        <div><h3 class="font-bold text-slate-900">“Plays as” elevation distance</h3><p class="mt-2">D_play = D + (Elevation_in × Stimp) / K. K = 10 is the mental-math approximation; K = 9.5 more closely matches the Stimpmeter release energy.</p></div>
+        <div><h3 class="font-bold text-slate-900">Initial ball speed</h3><p class="mt-2">v_mph = 4.091 × √(D_play / Stimp); v_fps = 6 × √(D_play / Stimp). When D_play ≤ 0, the downhill grade exceeds rolling friction.</p></div>
+      </div>
+    </details>
+  </main>
+  <footer class="mx-auto max-w-5xl px-4 pb-8 text-center text-xs text-slate-400">Calculated for a putt dying at the center of the cup. Actual green conditions may vary.</footer>
+
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      const state = { distance: 15, elevation: -4, stimp: 12, divisor: 10 };
+      const clamp = (value, min, max) => {
+        const number = Number(value);
+        return Math.min(max, Math.max(min, Number.isNaN(number) ? min : number));
+      };
+      const calc = (distance, elevation, stimp, divisor) => {
+        const adjPerInch = stimp / divisor;
+        const adjustment = elevation * adjPerInch;
+        const playsAs = distance + adjustment;
+        const tooSteep = playsAs <= 0;
+        return {
+          adjPerInch, adjustment, playsAs, tooSteep,
+          mph: tooSteep ? 0 : 4.091 * Math.sqrt(playsAs / stimp),
+          fps: tooSteep ? 0 : 6 * Math.sqrt(playsAs / stimp),
+          grade: elevation / (distance * 12) * 100
+        };
+      };
+      const render = () => {
+        const result = calc(state.distance, state.elevation, state.stimp, state.divisor);
+        $("warning").classList.toggle("hidden", !result.tooSteep);
+        $("playsAs").textContent = result.tooSteep ? "0.0" : result.playsAs.toFixed(1);
+        $("playsAs").className = `text-4xl font-extrabold tabular-nums${result.tooSteep ? " text-red-600" : ""}`;
+        $("playsAsNote").textContent = result.tooSteep ? `Calculated: ${result.playsAs.toFixed(1)} ft (steeper than friction)` : `Hit with the pace of a flat ${result.playsAs.toFixed(1)} ft putt`;
+        $("adjustment").textContent = `${result.adjustment > 0 ? "+" : ""}${result.adjustment.toFixed(1)}`;
+        $("adjustment").className = `text-4xl font-extrabold tabular-nums ${result.adjustment > 0 ? "text-turf-600" : result.adjustment < 0 ? "text-amber-600" : "text-slate-700"}`;
+        $("adjustmentNote").textContent = `±${result.adjPerInch.toFixed(2)} ft per inch at Stimp ${state.stimp.toFixed(1)}`;
+        $("divisor").textContent = `÷ ${state.divisor}`;
+        $("stimpBadge").textContent = state.stimp.toFixed(1);
+        $("mph").textContent = result.mph.toFixed(2);
+        $("fps").textContent = `${result.fps.toFixed(2)} ft/s`;
+        $("grade").textContent = `${result.grade > 0 ? "+" : ""}${result.grade.toFixed(1)}% grade`;
+
+        const ballX = 120, cupX = 460, base = 150;
+        const offset = state.elevation / 18 * 54;
+        const ballY = base + offset / 2, cupY = base - offset / 2;
+        const slope = (cupY - ballY) / (cupX - ballX);
+        const leftY = ballY - slope * ballX, rightY = cupY + slope * (600 - cupX);
+        $("ground").setAttribute("d", `M0 ${leftY} L600 ${rightY} V280 H0Z`);
+        $("surface").setAttribute("x1", "0"); $("surface").setAttribute("y1", leftY);
+        $("surface").setAttribute("x2", "600"); $("surface").setAttribute("y2", rightY);
+        $("ball").setAttribute("cx", ballX); $("ball").setAttribute("cy", ballY - 9);
+        $("cup").setAttribute("transform", `translate(${cupX} ${cupY})`);
+        $("trajectory").setAttribute("d", `M${ballX + 10} ${ballY - 16} Q290 ${((ballY + cupY) / 2) - 48} ${cupX - 14} ${cupY - 16}`);
+        $("trajectory").setAttribute("stroke", result.tooSteep ? "#dc2626" : "#15803d");
+        $("svgSpeed").textContent = result.tooSteep ? "Gravity putt" : `${result.mph.toFixed(2)} mph`;
+        $("svgSpeed").setAttribute("fill", result.tooSteep ? "#dc2626" : "#0f172a");
+        $("svgDistance").textContent = `Actual: ${state.distance} ft`;
+
+        $("comparison").innerHTML = Array.from({ length: 7 }, (_, index) => {
+          const stimp = index + 8, row = calc(state.distance, state.elevation, stimp, state.divisor);
+          const active = Math.abs(state.stimp - stimp) < 0.01;
+          return `<tr class="${active ? "bg-turf-50 font-semibold" : ""}">
+            <td class="px-4 py-3">${stimp.toFixed(1)}${active ? " ●" : ""}</td>
+            <td class="px-4 py-3">±${row.adjPerInch.toFixed(2)} ft</td>
+            <td class="px-4 py-3">${row.adjustment > 0 ? "+" : ""}${row.adjustment.toFixed(1)} ft</td>
+            <td class="px-4 py-3">${row.tooSteep ? "Exceeds friction" : `${row.playsAs.toFixed(1)} ft`}</td>
+            <td class="px-4 py-3">${row.mph.toFixed(2)} mph</td>
+          </tr>`;
+        }).join("");
+      };
+      const setValue = (key, value) => {
+        const bounds = { distance: [1, 60], elevation: [-18, 18], stimp: [7, 14] }[key];
+        state[key] = clamp(value, ...bounds);
+        const input = $(key), range = $(`${key}Range`);
+        input.value = key === "stimp" ? state[key].toFixed(1) : state[key];
+        range.value = state[key];
+        render();
+      };
+      ["distance", "elevation", "stimp"].forEach(key => {
+        $(key).addEventListener("input", event => setValue(key, event.target.value));
+        $(`${key}Range`).addEventListener("input", event => setValue(key, event.target.value));
+      });
+      const setMode = divisor => {
+        state.divisor = divisor;
+        const mental = divisor === 10;
+        $("mentalMode").className = `rounded-lg px-3 py-2 text-xs font-semibold ${mental ? "bg-emerald-600 text-white" : "text-slate-300"}`;
+        $("physicsMode").className = `rounded-lg px-3 py-2 text-xs font-semibold ${mental ? "text-slate-300" : "bg-emerald-600 text-white"}`;
+        $("mentalMode").setAttribute("aria-pressed", mental);
+        $("physicsMode").setAttribute("aria-pressed", !mental);
+        render();
+      };
+      $("mentalMode").addEventListener("click", () => setMode(10));
+      $("physicsMode").addEventListener("click", () => setMode(9.5));
+      $("flat").addEventListener("click", () => setValue("elevation", 0));
+      $("downhill").addEventListener("click", () => setValue("elevation", state.elevation - 0.5));
+      $("uphill").addEventListener("click", () => setValue("elevation", state.elevation + 0.5));
+      $("reset").addEventListener("click", () => {
+        Object.assign(state, { distance: 15, elevation: -4, stimp: 12 });
+        ["distance", "elevation", "stimp"].forEach(key => setValue(key, state[key]));
+        setMode(10);
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
